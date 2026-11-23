@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Report post - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <h1>Report post</h1>
+        <p class="subtitle">"{{ post.title }}"</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+            <button type="submit" class="btn btn-red btn-full">Send report</button>
+        </form>
+        <p class="auth-footer"><a href="{{ post.get_absolute_url }}">Cancel</a></p>
+    </div>
+</div>
+{% endblock %}

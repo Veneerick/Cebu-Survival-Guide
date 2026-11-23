@@ -25,11 +25,11 @@
 <div class="map-layout">
     <div class="map-box">
         <div class="map-controls">
-            <button type="button" class="map-btn" aria-label="Zoom in">+</button>
-            <button type="button" class="map-btn" aria-label="Zoom out">−</button>
+            <button type="button" class="map-btn" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="map-btn" id="zoom-out" aria-label="Zoom out">−</button>
             <button type="button" class="map-btn" aria-label="Locate me">GPS</button>
         </div>
-        <svg viewBox="0 0 700 460" role="img" aria-label="Simplified map of Cebu City jeepney routes">
+        <svg id="route-map" viewBox="0 0 700 460" role="img" aria-label="Simplified map of Cebu City jeepney routes">
             <path d="M0 380 Q140 350 260 400 T520 430 T700 400 V460 H0Z" fill="#1c90f7" opacity="0.35"/>
             <path d="M40 60H660M40 160H660M40 260H660M120 20V440M300 20V440M480 20V440" fill="none" stroke="#111" stroke-opacity="0.15" stroke-width="2"/>
             {% for r in all_routes %}
@@ -72,4 +72,18 @@
         </div>
     {% endfor %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var svg = document.getElementById('route-map'), z = 1;
+  function apply() {
+    var w = 700 / z, h = 460 / z;
+    svg.setAttribute('viewBox', ((700 - w) / 2) + ' ' + ((460 - h) / 2) + ' ' + w + ' ' + h);
+  }
+  document.getElementById('zoom-in').onclick = function () { z = Math.min(3, z * 1.25); apply(); };
+  document.getElementById('zoom-out').onclick = function () { z = Math.max(1, z / 1.25); apply(); };
+})();
+</script>
 {% endblock %}

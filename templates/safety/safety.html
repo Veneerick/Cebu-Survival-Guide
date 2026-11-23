@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Travel Safety - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Travel Safety Guide</h1>
+<p class="page-lead">How to get around Cebu safely at different times of day.</p>
+
+<div class="chips" role="group" aria-label="Time of day" style="margin-top:24px;">
+    {% for key, label in periods %}
+        <a href="?when={{ key }}" class="chip {% if key == when %}active{% endif %}" {% if key == when %}aria-current="true"{% endif %}>
+            {{ label }}{% if key == now_period %} · now{% endif %}
+        </a>
+    {% endfor %}
+</div>
+
+<div class="notice">
+    <b>Right now it is {{ now_period|title }} in Cebu.</b> Showing advice for: {{ when_label }}.
+    This is general guidance, not official crime data. Conditions change, so ask your hotel or host about the area you are in.
+</div>
+
+<h2 class="sec">What to do: {{ when_label }}</h2>
+<div class="grid grid-3">
+    {% for t in tips %}
+        <article class="card">
+            <span class="badge {% if t.level == 'warning' %}badge-red{% elif t.level == 'caution' %}badge-amb{% else %}badge-grn{% endif %}">{{ t.get_level_display }}</span>
+            <h3>{{ t.title }}</h3>
+            <p>{{ t.body }}</p>
+        </article>
+    {% empty %}
+        <p class="page-lead">No tips for this period yet.</p>
+    {% endfor %}
+</div>
+
+<h2 class="sec">Area guide for this time</h2>
+<div class="card" style="overflow-x:auto;">
+<table class="data-table">
+    <tr><th>Area</th><th>Level</th><th>What to know</th></tr>
+    {% for a in areas %}
+        <tr>
+            <td><b>{{ a.area }}</b></td>
+            <td><span class="badge {% if a.level == 'high' %}badge-red{% elif a.level == 'moderate' %}badge-amb{% else %}badge-grn{% endif %}">{{ a.get_level_display }}</span></td>
+            <td>{{ a.note }}</td>
+        </tr>
+    {% empty %}
+        <tr><td colspan="3">No area notes yet.</td></tr>
+    {% endfor %}
+</table>
+</div>
+
+<h2 class="sec">Common scams and how to avoid them</h2>
+<div class="grid grid-3">
+    {% for s in scams %}
+        <article class="card">
+            <h3 style="margin-top:0;">{{ s.title }}</h3>
+            <p>{{ s.what_happens }}</p>
+            <p class="tip-line"><b>Avoid it:</b> {{ s.how_to_avoid }}</p>
+        </article>
+    {% endfor %}
+</div>
+
+<div class="notice" style="background:var(--sos); color:#fff;">
+    <b>In an emergency call 911.</b> See <a href="{% url 'services:services' %}" style="color:#fff;">Essential Services</a> for all contacts.
+    Have a safety story or warning to share? Post it in the <a href="{% url 'community:feed' %}" style="color:#fff;">Community</a>.
+</div>
+{% endblock %}

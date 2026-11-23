@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load community_tags %}
+
+{% block title %}{{ post.title }} - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<a class="btn" href="{% url 'community:feed' %}" style="margin-bottom:24px;">&larr; Back to Community</a>
+
+<article class="card post-card">
+    <div class="post-head">{% include "community/_post_meta.html" %}</div>
+    <h1 style="font-size:1.8rem; margin:10px 0;">{{ post.title }}</h1>
+    <p class="post-body">{{ post.body|linebreaksbr }}</p>
+
+    {% if shown_note %}
+        <div class="note-banner note-helpful">
+            <b>Readers added context</b> <small>(rated helpful by {{ shown_note.helpful_votes }} of {{ shown_note.total_votes }} readers)</small><br>
+            {{ shown_note.body|linebreaksbr }}
+            {% if shown_note.source_url %}<br><a href="{{ shown_note.source_url }}" rel="nofollow noopener noreferrer" target="_blank">Source</a>{% endif %}
+        </div>
+    {% endif %}
+
+    <div class="post-actions">
+        <form method="post" action="{% url 'community:like' post.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-small {% if liked %}btn-accent{% endif %}">{% if liked %}Liked{% else %}Like{% endif %} · {{ post.like_count }}</button>
+        </form>
+        <a href="#comments" class="btn btn-small">Comments · {{ post.comment_count }}</a>
+        {% if user.is_authenticated and user != post.author %}<a href="{% url 'community:report' post.pk %}" class="btn btn-small">Report</a>{% endif %}
+        {% can_delete user post as may_delete %}
+        {% if may_delete %}<a href="{% url 'community:delete_post' post.pk %}" class="btn btn-small btn-red">{% if user == post.author %}Delete{% else %}Remove (moderator){% endif %}</a>{% endif %}
+    </div>
+</article>
+
+<h2 class="sec" id="notes">Community notes</h2>
+<p class="page-lead" style="margin-bottom:16px;">Anyone can add context or a fact check. A note is shown on the post once at least 3 readers rate it and 60% or more find it helpful.</p>
+
+{% for n in notes %}
+    <div class="card note-card note-{{ n.status }}">
+        <span class="badge {% if n.status == 'helpful' %}badge-grn{% elif n.status == 'not_helpful' %}badge-red{% else %}badge-amb{% endif %}">
+            {% if n.status == 'helpful' %}Rated helpful{% elif n.status == 'not_helpful' %}Rated not helpful{% else %}Needs more ratings{% endif %}
+        </span>
+        <small> by {{ n.author.username }} · {{ n.helpful_votes }} helpful · {{ n.unhelpful_votes }} not helpful</small>
+        <p style="margin-top:8px;">{{ n.body|linebreaksbr }}</p>
+        {% if n.source_url %}<p><a href="{{ n.source_url }}" rel="nofollow noopener noreferrer" target="_blank">Source</a></p>{% endif %}
+        <div class="post-actions">
+            {% if user.is_authenticated and user != n.author %}
+                <form method="post" action="{% url 'community:rate_note' n.pk %}">{% csrf_token %}
+                    <input type="hidden" name="value" value="helpful">
+                    <button class="btn btn-small {% if n.my_rating is True %}btn-primary{% endif %}">Helpful</button></form>
+                <form method="post" action="{% url 'community:rate_note' n.pk %}">{% csrf_token %}
+                    <input type="hidden" name="value" value="not_helpful">
+                    <button class="btn btn-small {% if n.my_rating is False %}btn-primary{% endif %}">Not helpful</button></form>
+            {% endif %}
+            {% can_delete user n as may_delete_note %}
+            {% if may_delete_note %}<a href="{% url 'community:delete_note' n.pk %}" class="btn btn-small btn-red">Delete</a>{% endif %}
+        </div>
+    </div>
+{% empty %}
+    <div class="card"><p>No notes yet. If something here looks wrong or needs context, add one.</p></div>
+{% endfor %}
+
+{% if user.is_authenticated %}
+    {% if user == post.author %}
+        <p class="field-help">You cannot add a note to your own post.</p>
+    {% elif has_note %}
+        <p class="field-help">You already added a note to this post.</p>
+    {% else %}
+        <form method="post" action="{% url 'community:note' post.pk %}" class="card" style="margin-top:16px;">
+            {% csrf_token %}
+            <h3 style="margin-top:0;">Add a community note</h3>
+            {% for field in note_form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+            <button type="submit" class="btn btn-primary">Submit note</button>
+        </form>
+    {% endif %}
+{% else %}
+    <p><a href="{% url 'login:login' %}?next={{ request.path }}"><b>Log in</b></a> to add or rate notes.</p>
+{% endif %}
+
+<h2 class="sec" id="comments">Comments ({{ post.comment_count }})</h2>
+{% for c in comments %}
+    <div class="card comment-card">
+        <b>{{ c.author.username }}</b> {% if c.author|is_moderator %}<span class="badge badge-mag">Mod</span>{% endif %}
+        <small>· {{ c.created|timesince }} ago</small>
+        <p style="margin-top:6px;">{{ c.body|linebreaksbr }}</p>
+        {% can_delete user c as may_delete_comment %}
+        {% if may_delete_comment %}<a href="{% url 'community:delete_comment' c.pk %}" class="btn btn-small btn-red">Delete</a>{% endif %}
+    </div>
+{% empty %}
+    <div class="card"><p>No comments yet.</p></div>
+{% endfor %}
+
+{% if user.is_authenticated %}
+    <form method="post" action="{% url 'community:comment' post.pk %}" class="card" style="margin-top:16px;">
+        {% csrf_token %}
+        {% for field in comment_form %}<div class="form-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+        <button type="submit" class="btn btn-accent">Post comment</button>
+    </form>
+{% else %}
+    <p><a href="{% url 'login:login' %}?next={{ request.path }}"><b>Log in</b></a> to comment or like.</p>
+{% endif %}
+{% endblock %}

@@ -7,8 +7,9 @@
 <p class="page-lead">Short, practical advice for getting around Cebu.</p>
 
 <div class="chips" role="group" aria-label="Filter tips" style="margin-top:24px;">
+    <a href="?category=all" class="chip {% if current == 'all' %}active{% endif %}" {% if current == 'all' %}aria-current="true"{% endif %}>All</a>
     {% for c in categories %}
-        <a href="?category={{ c }}" class="chip {% if c == current %}active{% endif %}" {% if c == current %}aria-current="true"{% endif %}>{{ c }}</a>
+        <a href="?category={{ c.slug }}" class="chip {% if c.slug == current %}active{% endif %}" {% if c.slug == current %}aria-current="true"{% endif %}>{{ c.name }}</a>
     {% endfor %}
 </div>
 

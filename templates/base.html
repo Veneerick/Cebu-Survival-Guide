@@ -17,6 +17,9 @@
                 <a href="{% url 'home:home' %}" {% if request.resolver_match.app_name == 'home' %}class="active"{% endif %}>Home</a>
                 <a href="{% url 'transportation:transportation' %}" {% if request.resolver_match.app_name == 'transportation' %}class="active"{% endif %}>Transportation</a>
                 <a href="{% url 'tips:tips' %}" {% if request.resolver_match.app_name == 'tips' %}class="active"{% endif %}>Tips</a>
+                <a href="{% url 'shopping:shopping' %}" {% if request.resolver_match.app_name == 'shopping' %}class="active"{% endif %}>Shopping</a>
+                <a href="{% url 'safety:safety' %}" {% if request.resolver_match.app_name == 'safety' %}class="active"{% endif %}>Safety</a>
+                <a href="{% url 'community:feed' %}" {% if request.resolver_match.app_name == 'community' %}class="active"{% endif %}>Community</a>
                 <a href="{% url 'services:services' %}" {% if request.resolver_match.app_name == 'services' %}class="active sos"{% endif %}>Essential Services</a>
             </nav>
 
@@ -54,10 +57,15 @@
             <a href="{% url 'home:home' %}">Home</a>
             <a href="{% url 'transportation:transportation' %}">Transportation</a>
             <a href="{% url 'tips:tips' %}">Tips</a>
+            <a href="{% url 'shopping:shopping' %}">Shopping</a>
+            <a href="{% url 'safety:safety' %}">Safety</a>
+            <a href="{% url 'community:feed' %}">Community</a>
             <a href="{% url 'services:services' %}">Essential Services</a>
         </div>
         Cebu Survival Guide · Everything you need to navigate Cebu and find essential services in one place.
     </footer>
+
+    {% block scripts %}{% endblock %}
 
 </body>
 </html>

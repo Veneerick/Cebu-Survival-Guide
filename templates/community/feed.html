@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load community_tags %}
+
+{% block title %}Community - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<div class="row-between">
+    <div>
+        <h1 class="page-title">Community</h1>
+        <p class="page-lead">Real posts from people in Cebu. Check the likes, comments and community notes before you trust a post.</p>
+    </div>
+    <div class="topbar-right">
+        {% if request.user|is_moderator %}<a href="{% url 'community:moderation' %}" class="btn btn-outline">Moderation</a>{% endif %}
+        <a href="{% url 'community:create' %}" class="btn btn-accent">New post</a>
+    </div>
+</div>
+
+<form method="get" class="searchbar" role="search" style="margin-top:24px;">
+    {% include "includes/icon.html" with name="search" %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Search posts" aria-label="Search posts">
+    {% if category != 'all' %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<div class="chips" role="group" aria-label="Filter posts">
+    <a href="?sort={{ sort }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if category == 'all' %}active{% endif %}">All</a>
+    {% for value, label in categories %}
+        <a href="?category={{ value }}&sort={{ sort }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if category == value %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+    <span style="flex:1"></span>
+    <a href="?category={{ category }}&sort=new{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if sort == 'new' %}active{% endif %}">Newest</a>
+    <a href="?category={{ category }}&sort=top{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if sort == 'top' %}active{% endif %}">Most liked</a>
+</div>
+
+<div class="post-list">
+    {% for post in page %}
+        <article class="card post-card">
+            <div class="post-head">{% include "community/_post_meta.html" %}</div>
+            <h3 style="margin-top:8px;"><a href="{{ post.get_absolute_url }}" class="plain-link">{{ post.title }}</a></h3>
+            <p>{{ post.body|truncatechars:240|linebreaksbr }}</p>
+
+            {% if post.note %}
+                <div class="note-banner note-helpful">
+                    <b>Readers added context:</b> {{ post.note.body|truncatechars:200 }}
+                </div>
+            {% elif post.pending %}
+                <div class="note-banner note-pending">{{ post.pending }} proposed note{{ post.pending|pluralize }} waiting for ratings.</div>
+            {% endif %}
+
+            <div class="post-actions">
+                <form method="post" action="{% url 'community:like' post.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="btn btn-small {% if post.liked %}btn-accent{% endif %}" {% if not request.user.is_authenticated %}title="Log in to like"{% endif %}>
+                        {% if post.liked %}Liked{% else %}Like{% endif %} · {{ post.like_count }}
+                    </button>
+                </form>
+                <a href="{{ post.get_absolute_url }}#comments" class="btn btn-small">Comments · {{ post.comment_count }}</a>
+                <a href="{{ post.get_absolute_url }}#notes" class="btn btn-small">Notes · {{ post.notes.all|length }}</a>
+            </div>
+        </article>
+    {% empty %}
+        <div class="card"><p>No posts yet. Be the first to share something.</p></div>
+    {% endfor %}
+</div>
+
+{% if page.has_other_pages %}
+<div class="chips" style="margin-top:24px;">
+    {% if page.has_previous %}<a class="chip" href="?page={{ page.previous_page_number }}&category={{ category }}&sort={{ sort }}{% if q %}&q={{ q|urlencode }}{% endif %}">&larr; Newer</a>{% endif %}
+    <span class="chip active">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="chip" href="?page={{ page.next_page_number }}&category={{ category }}&sort={{ sort }}{% if q %}&q={{ q|urlencode }}{% endif %}">Older &rarr;</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

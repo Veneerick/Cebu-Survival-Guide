@@ -21,7 +21,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-2lt2o%tih7$u21wp4sdb=*ovr(vjy$)frb234duxo987s@0m5h'
+SECRET_KEY = config('SECRET_KEY', default='django-insecure-2lt2o%tih7$u21wp4sdb=*ovr(vjy$)frb234duxo987s@0m5h')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -46,6 +46,9 @@ INSTALLED_APPS = [
     'apps.transportation',
     'apps.services',
     'apps.tips',
+    'apps.shopping',
+    'apps.safety',
+    'apps.community',
 ]
 
 MIDDLEWARE = [
@@ -81,19 +84,28 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'postgres',
-        'USER': config('SUPABASE_DB_USER'),       # e.g. postgres.xxxxxxxxxxxx
-        'PASSWORD': config('SUPABASE_DB_PASSWORD'),
-        'HOST': config('SUPABASE_DB_HOST'),        # aws-0-<region>.pooler.supabase.com
-        'PORT': config('SUPABASE_DB_PORT', default='5432'),
-        'OPTIONS': {
-            'sslmode': 'require',
-        },
+if config('USE_SQLITE', default=False, cast=bool):
+    # Local-only escape hatch (set USE_SQLITE=True in .env). Supabase is the default.
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': config('SUPABASE_DB_NAME', default='postgres'),
+            'USER': config('SUPABASE_DB_USER'),       # e.g. postgres.xxxxxxxxxxxx
+            'PASSWORD': config('SUPABASE_DB_PASSWORD'),
+            'HOST': config('SUPABASE_DB_HOST'),        # aws-0-<region>.pooler.supabase.com
+            'PORT': config('SUPABASE_DB_PORT', default='5432'),
+            'OPTIONS': {
+                'sslmode': 'require',
+            },
+        }
+    }
 
 
 # Password validation
@@ -110,7 +122,7 @@ AUTH_PASSWORD_VALIDATORS = []
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Asia/Manila'
 
 USE_I18N = True
 

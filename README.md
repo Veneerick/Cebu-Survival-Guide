@@ -59,20 +59,56 @@ URL names, for use in templates/redirects:
 - `login:logout` -> `/login/logout/`
 - `register:register` -> `/register/`
 
-## Setup
+## Setup (Supabase PostgreSQL)
 
 ```bash
 pip install -r requirements.txt
-python manage.py migrate
+python manage.py migrate        # creates the tables in Supabase
+python manage.py seed_data      # loads routes, tips, shopping, safety, services (safe to re-run)
+python manage.py createsuperuser   # your admin / moderator account
 python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/ in your browser.
+`.env` must define `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`,
+`SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`. For offline work only, add
+`USE_SQLITE=True` to `.env` to use a local `db.sqlite3` instead.
 
-This runs on a local `db.sqlite3` file. Run `python manage.py migrate`
-any time you pull a fresh copy of this project without a database file —
-it creates `db.sqlite3` and builds the tables Login/Register need
-(including `auth_user`).
+## More features
+
+- **Shopping Guide** (`/shopping/`): places to shop (malls, markets, souvenirs, thrift), search + type filter + "haggling OK" filter, what to buy with typical prices and where, and tips on bargaining, payment, scams, quality and logistics.
+- **Travel Safety** (`/safety/`): advice by time of day (morning, daytime, evening, late night), defaulting to the current time in Cebu. Includes an area-by-area risk table and common scams. This is general guidance, not official crime data.
+- **Community** (`/community/`): forum posts with visible likes and comment counts, search, category filter, newest/most-liked sort and pagination. Only logged-in users can post, like, comment, rate or report.
+  - **Community notes:** any reader (not the post's author) can add a note with a source link. Readers rate notes helpful / not helpful. A note appears on the post once it has 3+ ratings and 60%+ say helpful (`NOTE_MIN_RATINGS`, `NOTE_HELPFUL_RATIO` in `apps/community/models.py`).
+  - **Moderation:** superusers, staff, and members of the `Moderators` group (created by `seed_data`; add users in `/admin/`) can remove any post, comment or note. A reason is required and every removal is saved in the moderation log. `/community/moderation/` shows reported posts and the log. Authors can delete their own content.
+  - **Reports:** users can report a post (false, spam, abuse, unsafe advice).
+- **Profile** now shows post/comment/like counts and recent posts.
+- Optional demo content for testing/video: `python manage.py seed_community_demo`.
+- Run the tests: `python manage.py test`.
+
+## JOIN and SUBQUERY activity
+
+Transport routes/stops, tips/categories and services now live in the database
+(previously hard-coded lists). Both operations are part of real site features.
+With `DEBUG = True`, the generated SQL is printed in the `runserver` terminal
+whenever those pages load (Step 17 of the activity).
+
+| Main table | Related table | Primary key | Foreign key | Relationship |
+|---|---|---|---|---|
+| `tips_tipcategory` | `tips_tip` | `tipcategory.id` | `tip.category_id` | One-to-Many |
+| `transportation_route` | `transportation_stop` | `route.id` | `stop.route_id` | One-to-Many |
+
+**JOIN** - Tips page (`/tips/`) (`apps/tips/views.py::tips_with_category`):
+`Tip.objects.select_related('category')` -> `... FROM tips_tip INNER JOIN tips_tipcategory ON tip.category_id = category.id`.
+
+**SUBQUERY** - Transportation route search (`/transportation/?q=Colon`) (`apps/transportation/views.py::search_routes`):
+searching a stop name (e.g. "Colon") returns every route serving that stop.
+Inner: `Stop.objects.filter(name__icontains=q).values('route_id')`;
+outer: `Route.objects.filter(id__in=Subquery(inner))` ->
+`... WHERE route.id IN (SELECT route_id FROM transportation_stop WHERE name LIKE ...)`.
+The Tips filter chips use a second subquery (categories that have at least one tip;
+the seeded "Money" category has none, so it is hidden).
+
+Print the SQL yourself: `print(Tip.objects.select_related('category').query)`.
 
 ## Notes
 

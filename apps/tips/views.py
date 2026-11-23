@@ -1,26 +1,39 @@
+from django.conf import settings
+from django.db.models import Subquery
 from django.shortcuts import render
 
-# Sample data only (mirrors the Blazor app).
-TIPS = [
-    ('Transport', 'Carry small bills', 'Jeepney drivers rarely have change for large notes. Keep coins and small bills ready.'),
-    ('Transport', "Say 'para' to get off", "Call out 'para' or tap the roof or rail when you want the driver to stop."),
-    ('Transport', 'Ask for the meter', 'In a taxi, ask the driver to use the meter before you ride.'),
-    ('Safety', 'Guard your phone and wallet', 'Keep valuables in front pockets or a zipped bag in crowded areas and on jeepneys.'),
-    ('Safety', 'Save emergency numbers offline', 'Store 911 and the Red Cross number in your phone before you need them.'),
-    ('Safety', 'Share your trip', 'Tell someone your route when you travel at night or to unfamiliar areas.'),
-    ('Weather', 'Check typhoon advisories', 'Follow official weather bulletins before long trips during typhoon season.'),
-    ('Weather', 'Know your evacuation spot', 'Ask your hotel or host where the nearest evacuation center is.'),
-    ('Weather', 'Expect flooded streets', 'Heavy rain can flood low areas quickly. Allow extra travel time.'),
-]
-BADGE = {'Transport': 'blu', 'Safety': 'grn', 'Weather': 'amb'}
+from .models import Tip, TipCategory
+
+
+def tips_with_category():
+    """
+    JOIN : every tip together with its category.
+
+        SELECT tip.*, category.* FROM tips_tip
+        INNER JOIN tips_tipcategory ON tip.category_id = category.id
+
+    `select_related('category')` makes Django fetch both tables in ONE query
+    using that JOIN, so reading `tip.category.name` costs no extra queries.
+    """
+    return Tip.objects.select_related('category')
+
+
+def categories_with_tips():
+    """Filter-chip categories: only those that actually have tips (subquery)."""
+    return TipCategory.objects.filter(id__in=Subquery(Tip.objects.values('category_id')))
 
 
 def tips(request):
     """Survival Tips page with category filter chips."""
-    categories = ['All'] + list(dict.fromkeys(t[0] for t in TIPS))
-    current = request.GET.get('category', 'All')
-    if current not in categories:
-        current = 'All'
-    items = [{'category': c, 'title': t, 'body': b, 'badge': BADGE.get(c, 'amb')}
-             for c, t, b in TIPS if current == 'All' or c == current]
+    categories = list(categories_with_tips())
+    current = request.GET.get('category', 'all')
+    if current not in {c.slug for c in categories}:
+        current = 'all'
+    qs = tips_with_category()
+    if current != 'all':
+        qs = qs.filter(category__slug=current)
+    if settings.DEBUG:
+        print('\n[JOIN] Tips page SQL:\n', qs.query, flush=True)  # shows the INNER JOIN
+    items = [{'category': t.category.name, 'title': t.title, 'body': t.body,
+              'badge': t.category.badge} for t in qs]
     return render(request, 'tips/tips.html', {'categories': categories, 'current': current, 'tips': items})

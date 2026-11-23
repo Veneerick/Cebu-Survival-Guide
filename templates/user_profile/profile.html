@@ -17,6 +17,18 @@
             <p>{{ user.date_joined|date:"F j, Y" }}</p>
         </div>
 
+        <dl class="info-list">
+            <dt>Posts</dt><dd>{{ stats.posts }}</dd>
+            <dt>Comments</dt><dd>{{ stats.comments }}</dd>
+            <dt>Likes received</dt><dd>{{ stats.likes_received }}</dd>
+        </dl>
+        {% if my_posts %}
+        <div class="form-group">
+            <label>My recent posts</label>
+            {% for p in my_posts %}<p><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></p>{% endfor %}
+        </div>
+        {% endif %}
+
         <a href="{% url 'account_settings:settings' %}" class="btn btn-accent btn-full">Edit Settings</a>
 
         <p class="auth-footer">

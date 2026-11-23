@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Moderation - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Moderation</h1>
+<p class="page-lead">{{ post_count }} post{{ post_count|pluralize }} in total. Review reported posts and remove anything that breaks the rules.</p>
+
+<h2 class="sec">Reported posts</h2>
+{% for item in items %}
+    <div class="card" style="margin-bottom:16px;">
+        <span class="badge badge-red">{{ item.reports|length }} report{{ item.reports|length|pluralize }}</span>
+        <h3 style="margin-top:8px;"><a class="plain-link" href="{{ item.post.get_absolute_url }}">{{ item.post.title }}</a></h3>
+        <p>by {{ item.post.author.username }}</p>
+        <ul class="report-list">
+            {% for r in item.reports %}<li><b>{{ r.get_reason_display }}</b>{% if r.details %}: {{ r.details }}{% endif %} <small>(by {{ r.reporter.username }})</small></li>{% endfor %}
+        </ul>
+        <div class="post-actions">
+            <a href="{{ item.post.get_absolute_url }}" class="btn btn-small">Open</a>
+            <a href="{% url 'community:delete_post' item.post.pk %}" class="btn btn-small btn-red">Remove post</a>
+            <form method="post" action="{% url 'community:dismiss_report' item.post.pk %}">{% csrf_token %}<button class="btn btn-small">Dismiss reports</button></form>
+        </div>
+    </div>
+{% empty %}
+    <div class="card"><p>No open reports.</p></div>
+{% endfor %}
+
+<h2 class="sec">Removal log</h2>
+<div class="card" style="overflow-x:auto;">
+<table class="data-table">
+    <tr><th>When</th><th>Moderator</th><th>Action</th><th>Content</th><th>Author</th><th>Reason</th></tr>
+    {% for l in log %}
+        <tr><td>{{ l.created|date:"M j, H:i" }}</td><td>{{ l.moderator.username|default:"(deleted)" }}</td><td>{{ l.action }}</td><td>{{ l.target }}</td><td>{{ l.target_author }}</td><td>{{ l.reason }}</td></tr>
+    {% empty %}
+        <tr><td colspan="6">Nothing removed yet.</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

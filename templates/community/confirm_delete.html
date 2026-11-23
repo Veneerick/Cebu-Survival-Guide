@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm removal - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <h1>{% if mod_removal %}Remove content{% else %}Delete{% endif %}</h1>
+        <p class="subtitle">This cannot be undone: "{{ label }}"</p>
+        <form method="post">
+            {% csrf_token %}
+            {% if form %}
+                <div class="form-group">
+                    <label for="{{ form.reason.id_for_label }}">Reason</label>
+                    {{ form.reason }}
+                    {% if form.reason.errors %}<div class="form-errors">{% for e in form.reason.errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+                </div>
+            {% endif %}
+            <button type="submit" class="btn btn-red btn-full">Yes, remove it</button>
+        </form>
+        <p class="auth-footer"><a href="javascript:history.back()">Cancel</a></p>
+    </div>
+</div>
+{% endblock %}

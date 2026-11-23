@@ -43,6 +43,24 @@
     </a>
 </div>
 
+<div class="grid grid-3" style="margin-top:20px;">
+    <a class="card" href="{% url 'shopping:shopping' %}">
+        <div class="tile amb">{% include "includes/icon.html" with name="bag" %}</div>
+        <h3>Shopping Guide</h3>
+        <p>Where to shop, what to buy and how to get a fair price.</p>
+    </a>
+    <a class="card" href="{% url 'safety:safety' %}">
+        <div class="tile grn">{% include "includes/icon.html" with name="shield" %}</div>
+        <h3>Travel Safety</h3>
+        <p>How to get around safely at different times of day.</p>
+    </a>
+    <a class="card" href="{% url 'community:feed' %}">
+        <div class="tile mag">{% include "includes/icon.html" with name="chat" %}</div>
+        <h3>Community</h3>
+        <p>Posts from people in Cebu, with likes, comments and community notes.</p>
+    </a>
+</div>
+
 <h2 class="sec">Quick Access</h2>
 <div class="grid grid-4">
     <a class="card quick-card" href="{% url 'transportation:transportation' %}">

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Guide - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Shopping Guide</h1>
+<p class="page-lead">Where to shop in Cebu, what to buy, and how to get a fair price.</p>
+
+<form method="get" class="searchbar" role="search">
+    {% include "includes/icon.html" with name="search" %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Search a place, area or what you need (e.g. Colon, pasalubong)" aria-label="Search places">
+    {% if kind != 'all' %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+    <label class="inline-check"><input type="checkbox" name="haggle" value="1" {% if haggle %}checked{% endif %}> Haggling OK</label>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<div class="chips" role="group" aria-label="Filter by type">
+    <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if haggle %}haggle=1{% endif %}" class="chip {% if kind == 'all' %}active{% endif %}">All</a>
+    {% for value, label in kinds %}
+        <a href="?kind={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if haggle %}&haggle=1{% endif %}" class="chip {% if kind == value %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+<h2 class="sec">Where to shop</h2>
+<div class="grid grid-3">
+    {% for p in places %}
+        <article class="card">
+            <span class="badge badge-blu">{{ p.get_kind_display }}</span>
+            <span class="badge badge-amb">{{ p.price_range }} · {{ p.get_price_range_display }}</span>
+            {% if p.haggling_ok %}<span class="badge badge-grn">Haggling OK</span>{% endif %}
+            <h3>{{ p.name }}</h3>
+            <p><b>{{ p.area }}</b></p>
+            <p style="margin-top:6px;">{{ p.description }}</p>
+            <dl class="info-list">
+                <dt>Best for</dt><dd>{{ p.best_for }}</dd>
+                {% if p.best_time %}<dt>Best time</dt><dd>{{ p.best_time }}</dd>{% endif %}
+            </dl>
+            {% if p.insider_tip %}<p class="tip-line"><b>Tip:</b> {{ p.insider_tip }}</p>{% endif %}
+        </article>
+    {% empty %}
+        <p class="page-lead">No places match your search.</p>
+    {% endfor %}
+</div>
+
+<h2 class="sec">What to buy</h2>
+<div class="grid grid-3">
+    {% for s in souvenirs %}
+        <article class="card">
+            <h3 style="margin-top:0;">{{ s.name }}</h3>
+            <p>{{ s.description }}</p>
+            <dl class="info-list">
+                <dt>Typical price</dt><dd>{{ s.typical_price }}</dd>
+                {% if s.place %}<dt>Try</dt><dd>{{ s.place.name }} ({{ s.place.area }})</dd>{% endif %}
+            </dl>
+        </article>
+    {% endfor %}
+</div>
+<div class="notice">Prices are rough guides and change often. Always confirm the price before you pay.</div>
+
+{% for topic, items in tips.items %}
+    <h2 class="sec">{{ topic }}</h2>
+    <div class="grid grid-3">
+        {% for t in items %}
+            <article class="card">
+                <h3 style="margin-top:0;">{{ t.title }}</h3>
+                <p>{{ t.body }}</p>
+            </article>
+        {% endfor %}
+    </div>
+{% endfor %}
+{% endblock %}

@@ -1,55 +1,54 @@
-from django.http import Http404
-from django.shortcuts import render
+from django.conf import settings
+from django.db.models import Q, Subquery
+from django.shortcuts import get_object_or_404, render
 
-# Sample data only (mirrors the Blazor app). Replace with database models later.
-ROUTES = [
-    {'code': '04L', 'start': 'Lahug', 'end': 'Colon', 'via': 'Mango Avenue', 'color': '#1C90F7',
-     'path': 'M470 90 L400 140 L330 190 L270 240 L200 290',
-     'stops': ['Lahug', 'JY Square', 'Mango Avenue', 'Fuente Osmeña', 'Colon']},
-    {'code': '17B', 'start': 'Ayala Center', 'end': 'Carbon Market', 'via': 'Osmeña Blvd', 'color': '#D61ADC',
-     'path': 'M470 90 L520 190 L470 260 L350 320 L270 330',
-     'stops': ['Ayala Center', 'Cebu Business Park', 'Osmeña Blvd', 'Carbon Market']},
-    {'code': '01K', 'start': 'Talamban', 'end': 'SM City', 'via': 'Escario Street', 'color': '#A6D619',
-     'path': 'M120 350 L200 290 L330 250 L400 210 L560 160',
-     'stops': ['Talamban', 'Gorordo Avenue', 'Escario Street', 'SM City']},
-]
-
-LANDMARKS = [
-    {'name': 'Lahug', 'x': 470, 'y': 90}, {'name': 'Colon', 'x': 200, 'y': 290},
-    {'name': 'IT Park', 'x': 520, 'y': 190}, {'name': 'Carbon', 'x': 270, 'y': 330},
-    {'name': 'Ayala', 'x': 400, 'y': 210},
-]
-
-TRANSPORT_TYPES = [
-    {'name': 'Jeepney', 'description': 'Cheapest option. Flag down, pay the driver.', 'icon': 'jeep', 'tile': 'mag'},
-    {'name': 'Bus', 'description': 'Best for longer city-to-city trips.', 'icon': 'bus', 'tile': 'grn'},
-    {'name': 'Taxi', 'description': 'Metered. Ask the driver to use the meter.', 'icon': 'taxi', 'tile': 'amb'},
-    {'name': 'Modern Jeepney', 'description': 'Air-conditioned, fixed stops.', 'icon': 'modern', 'tile': 'blu'},
-]
+from .models import Landmark, Route, Stop, TransportType
 
 
-def _find(code):
-    return next((r for r in ROUTES if r['code'].lower() == str(code).lower()), None)
+def search_routes(query):
+    """
+    SUBQUERY : routes matching the search text, either on the
+    route's own fields OR because one of their STOPS matches.
+
+        SELECT * FROM transportation_route
+        WHERE code/start/end/via LIKE %q%
+           OR id IN (SELECT route_id FROM transportation_stop WHERE name LIKE %q%)
+
+    Inner query : Stop.objects.filter(name__icontains=q).values('route_id')
+    Outer query : Route.objects.filter(... id__in=Subquery(inner))
+    """
+    routes = Route.objects.all()
+    if not query:
+        return routes
+    stop_route_ids = Stop.objects.filter(name__icontains=query).order_by().values('route_id')
+    matches = routes.filter(
+        Q(code__icontains=query) | Q(start__icontains=query) |
+        Q(end__icontains=query) | Q(via__icontains=query) |
+        Q(id__in=Subquery(stop_route_ids))
+    )
+    if settings.DEBUG:
+        print('\n[SUBQUERY] inner:\n', stop_route_ids.query,
+              '\n[SUBQUERY] outer:\n', matches.query, flush=True)
+    return matches
 
 
 def transportation(request):
     """Transportation page: route search, map, route info card, ways to get around."""
     query = request.GET.get('q', '').strip()
-    routes = ROUTES
-    if query:
-        q = query.lower()
-        routes = [r for r in ROUTES if any(q in r[k].lower() for k in ('code', 'start', 'end', 'via'))]
-    selected = _find(request.GET.get('route', '')) or (routes[0] if routes else None)
+    routes = list(search_routes(query))
+    all_routes = Route.objects.all()
+    code = request.GET.get('route', '')
+    selected = next((r for r in routes if r.code.lower() == code.lower()), None) \
+        or (routes[0] if routes else None)
     return render(request, 'transportation/transportation.html', {
-        'query': query, 'routes': routes, 'all_routes': ROUTES, 'selected': selected,
-        'landmarks': LANDMARKS, 'transport_types': TRANSPORT_TYPES,
+        'query': query, 'routes': routes, 'all_routes': all_routes, 'selected': selected,
+        'landmarks': Landmark.objects.all(), 'transport_types': TransportType.objects.all(),
     })
 
 
 def route_detail(request, code):
-    route = _find(code)
-    if route is None:
-        raise Http404('Route not found')
-    stops = [{'n': i + 1, 'name': s, 'first': i == 0, 'last': i == len(route['stops']) - 1}
-             for i, s in enumerate(route['stops'])]
+    route = get_object_or_404(Route.objects.prefetch_related('stops'), code__iexact=code)
+    all_stops = list(route.stops.all())
+    stops = [{'n': i + 1, 'name': s.name, 'first': i == 0, 'last': i == len(all_stops) - 1}
+             for i, s in enumerate(all_stops)]
     return render(request, 'transportation/route_detail.html', {'route': route, 'stops': stops})

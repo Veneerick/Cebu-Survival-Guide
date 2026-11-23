@@ -1,0 +1,3 @@
+{% load community_tags %}
+<span class="badge badge-blu">{{ post.get_category_display }}</span>
+<span class="post-by">by <b>{{ post.author.username }}</b>{% if post.author|is_moderator %} <span class="badge badge-mag">Mod</span>{% endif %} · {{ post.created|timesince }} ago</span>

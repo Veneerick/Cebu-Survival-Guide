@@ -14,7 +14,7 @@
             <div class="big-number">{{ s.number }}</div>
             <p>{{ s.description }}</p>
             <a class="btn btn-red btn-full" href="tel:{{ s.number }}">{% include "includes/icon.html" with name="phone" %} Call Now</a>
-            <button type="button" class="btn btn-full">Copy number</button>
+            <button type="button" class="btn btn-full copy-btn" data-number="{{ s.number }}">Copy number</button>
         </div>
     {% endfor %}
 </div>
@@ -30,4 +30,16 @@
         </div>
     {% endfor %}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var done = function () { var t = b.textContent; b.textContent = 'Copied!'; setTimeout(function () { b.textContent = t; }, 1500); };
+    if (navigator.clipboard) { navigator.clipboard.writeText(b.dataset.number).then(done); }
+    else { var i = document.createElement('input'); i.value = b.dataset.number; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); done(); }
+  });
+});
+</script>
 {% endblock %}
