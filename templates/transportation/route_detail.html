@@ -2,11 +2,20 @@
 
 {% block title %}Route {{ route.code }} - Cebu Survival Guide{% endblock %}
 
+{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
 {% block content %}
 <a class="btn" href="{% url 'transportation:transportation' %}?route={{ route.code }}" style="margin-bottom:24px;">&larr; Back to map</a>
 
 <h1 class="page-title">Route {{ route.code }}</h1>
 <p class="page-lead">{{ route.start }} to {{ route.end }} via {{ route.via }}</p>
+
+<div class="map-box" style="margin-bottom:24px; min-height:320px;">
+    <div id="route-map" class="leaflet-map" data-detail="1" style="min-height:320px;" role="application" aria-label="Map of route {{ route.code }}"></div>
+</div>
+
+<p class="map-status" style="margin:-12px 0 24px;">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
 
 <div class="map-layout">
     <ol class="card stop-list">
@@ -24,9 +33,15 @@
         <h2 style="font-size:1.25rem; font-weight:800;">Trip summary</h2>
         <dl class="info-list">
             <dt>Stops</dt><dd>{{ stops|length }}</dd>
-            <dt>Status</dt><dd>Running today</dd>
+            <dt>Data</dt><dd>{% if route.source == 'osm' %}OpenStreetMap{% else %}Sample{% endif %}</dd>
         </dl>
-        <p style="font-size:0.875rem;">Stops shown are sample data. Confirm with the driver before boarding.</p>
+        <p style="font-size:0.875rem;">{% if route.source == 'sample' %}This is a sample route for demonstration. {% endif %}Routes change. Confirm with the driver before boarding.</p>
     </aside>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ map_data|json_script:"map-data" }}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/routemap.js' %}"></script>
 {% endblock %}
