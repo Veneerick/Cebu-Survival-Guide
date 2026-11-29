@@ -73,6 +73,26 @@ python manage.py runserver
 `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`. For offline work only, add
 `USE_SQLITE=True` to `.env` to use a local `db.sqlite3` instead.
 
+## Real route map (OpenStreetMap)
+
+The Transportation page uses a Leaflet map (bundled in `static/vendor/leaflet/`, tiles from OpenStreetMap)
+and shows route lines, stops, a **GPS** button (your position + 5 nearest stops) and a map on each route page.
+
+```bash
+python manage.py migrate                                  # adds map fields (transportation 0002)
+python manage.py seed_data                                # gives the sample routes coordinates
+python manage.py import_osm_routes --dry-run              # see what OpenStreetMap returns
+python manage.py import_osm_routes --replace-sample       # import real routes, drop the sample ones
+```
+
+If the live query is blocked or rate-limited, run `python manage.py import_osm_routes --print-query`,
+paste the query into https://overpass-turbo.eu, export **raw OSM data (JSON)**, then run
+`python manage.py import_osm_routes --file export.json --replace-sample`. Other options: `--network LTFRB`, `--bbox s,w,n,e`.
+
+Notes: OpenStreetMap coverage of Cebu routes is incomplete (some routes lack stops or geometry). Routes that share a `ref`
+(usually two directions) are merged into one. Once real routes exist, `seed_data` no longer re-creates the sample routes.
+Map data (c) OpenStreetMap contributors (ODbL); the credit is shown under the map.
+
 ## More features
 
 - **Shopping Guide** (`/shopping/`): places to shop (malls, markets, souvenirs, thrift), search + type filter + "haggling OK" filter, what to buy with typical prices and where, and tips on bargaining, payment, scams, quality and logistics.
