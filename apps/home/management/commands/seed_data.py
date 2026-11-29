@@ -9,22 +9,24 @@ from apps.services.models import EmergencyContact, OtherService
 from apps.tips.models import Tip, TipCategory
 from apps.transportation.models import Landmark, Route, Stop, TransportType
 
+# SAMPLE routes only: approximate coordinates, straight lines between stops. They are
+# flagged source='sample' and can be replaced with real data: `import_osm_routes --replace-sample`.
 ROUTES = [
-    ('04L', 'Lahug', 'Colon', 'Mango Avenue', '#1C90F7',
-     'M470 90 L400 140 L330 190 L270 240 L200 290',
-     ['Lahug', 'JY Square', 'Mango Avenue', 'Fuente Osmeña', 'Colon']),
-    ('17B', 'Ayala Center', 'Carbon Market', 'Osmeña Blvd', '#D61ADC',
-     'M470 90 L520 190 L470 260 L350 320 L270 330',
-     ['Ayala Center', 'Cebu Business Park', 'Osmeña Blvd', 'Carbon Market']),
-    ('01K', 'Talamban', 'SM City', 'Escario Street', '#A6D619',
-     'M120 350 L200 290 L330 250 L400 210 L560 160',
-     ['Talamban', 'Gorordo Avenue', 'Escario Street', 'SM City']),
-    ('12D', 'Lahug', 'Carbon Market', 'Fuente Osmeña', '#FEC310',
-     'M470 90 L430 200 L350 260 L300 300 L270 330',
-     ['Lahug', 'Fuente Osmeña', 'Colon', 'Carbon Market']),
+    ('04L', 'Lahug', 'Colon', 'Mango Avenue', '#1C90F7', [
+        ('Lahug', 10.3262, 123.8995), ('JY Square', 10.3283, 123.8993), ('Mango Avenue', 10.3150, 123.8985),
+        ('Fuente Osmeña', 10.3110, 123.8931), ('Colon', 10.2956, 123.9020)]),
+    ('17B', 'Ayala Center', 'Carbon Market', 'Osmeña Blvd', '#D61ADC', [
+        ('Ayala Center', 10.3180, 123.9055), ('Cebu Business Park', 10.3170, 123.9040),
+        ('Osmeña Blvd', 10.3050, 123.8950), ('Carbon Market', 10.2925, 123.9010)]),
+    ('01K', 'Talamban', 'SM City', 'Escario Street', '#A6D619', [
+        ('Talamban', 10.3560, 123.9120), ('Gorordo Avenue', 10.3200, 123.9010),
+        ('Escario Street', 10.3140, 123.9000), ('SM City', 10.3115, 123.9180)]),
+    ('12D', 'Lahug', 'Carbon Market', 'Fuente Osmeña', '#FEC310', [
+        ('Lahug', 10.3262, 123.8995), ('Fuente Osmeña', 10.3110, 123.8931),
+        ('Colon', 10.2956, 123.9020), ('Carbon Market', 10.2925, 123.9010)]),
 ]
-LANDMARKS = [('Lahug', 470, 90), ('Colon', 200, 290), ('IT Park', 520, 190),
-             ('Carbon', 270, 330), ('Ayala', 400, 210)]
+LANDMARKS = [('Lahug', 10.3262, 123.8995), ('Colon', 10.2956, 123.9020), ('IT Park', 10.3292, 123.9060),
+             ('Carbon Market', 10.2925, 123.9010), ('Ayala Center', 10.3180, 123.9055)]
 TYPES = [
     ('Jeepney', 'Cheapest option. Flag down, pay the driver.', 'jeep', 'mag'),
     ('Bus', 'Best for longer city-to-city trips.', 'bus', 'grn'),
@@ -64,13 +66,17 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **opts):
-        for code, start, end, via, color, path, stops in ROUTES:
-            route, _ = Route.objects.update_or_create(
-                code=code, defaults=dict(start=start, end=end, via=via, color=color, path=path))
-            route.stops.all().delete()
-            Stop.objects.bulk_create([Stop(route=route, name=n, order=i) for i, n in enumerate(stops, 1)])
-        for n, x, y in LANDMARKS:
-            Landmark.objects.update_or_create(name=n, defaults=dict(x=x, y=y))
+        if not Route.objects.filter(source='osm').exists():  # never bring sample routes back over real data
+            for code, start, end, via, color, stops in ROUTES:
+                route, _ = Route.objects.update_or_create(
+                    code=code, defaults=dict(start=start, end=end, via=via, color=color, source='sample',
+                                             geometry=[[[la, lo] for _, la, lo in stops]]))
+                route.stops.all().delete()
+                Stop.objects.bulk_create([Stop(route=route, name=n, order=i, lat=la, lon=lo)
+                                          for i, (n, la, lo) in enumerate(stops, 1)])
+        Landmark.objects.exclude(name__in=[n for n, _, _ in LANDMARKS]).filter(lat__isnull=True).delete()
+        for n, la, lo in LANDMARKS:
+            Landmark.objects.update_or_create(name=n, defaults=dict(lat=la, lon=lo))
         for i, (n, d, ic, t) in enumerate(TYPES):
             TransportType.objects.update_or_create(name=n, defaults=dict(description=d, icon=ic, tile=t, order=i))
         for n, s, b in CATEGORIES:
