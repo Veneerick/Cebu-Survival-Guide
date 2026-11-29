@@ -35,14 +35,18 @@ def search_routes(query):
 def transportation(request):
     """Transportation page: route search, map, route info card, ways to get around."""
     query = request.GET.get('q', '').strip()
-    routes = list(search_routes(query))
-    all_routes = Route.objects.all()
+    routes = list(search_routes(query).prefetch_related('stops'))
     code = request.GET.get('route', '')
     selected = next((r for r in routes if r.code.lower() == code.lower()), None) \
         or (routes[0] if routes else None)
+    map_data = {
+        'routes': [r.map_dict() for r in routes], 'selected': selected.code if selected else None,
+        'landmarks': [{'name': l.name, 'lat': l.lat, 'lon': l.lon}
+                      for l in Landmark.objects.filter(lat__isnull=False, lon__isnull=False)],
+    }
     return render(request, 'transportation/transportation.html', {
-        'query': query, 'routes': routes, 'all_routes': all_routes, 'selected': selected,
-        'landmarks': Landmark.objects.all(), 'transport_types': TransportType.objects.all(),
+        'query': query, 'routes': routes, 'selected': selected, 'map_data': map_data,
+        'transport_types': TransportType.objects.all(),
     })
 
 
@@ -51,4 +55,5 @@ def route_detail(request, code):
     all_stops = list(route.stops.all())
     stops = [{'n': i + 1, 'name': s.name, 'first': i == 0, 'last': i == len(all_stops) - 1}
              for i, s in enumerate(all_stops)]
-    return render(request, 'transportation/route_detail.html', {'route': route, 'stops': stops})
+    map_data = {'routes': [route.map_dict()], 'selected': route.code, 'landmarks': []}
+    return render(request, 'transportation/route_detail.html', {'route': route, 'stops': stops, 'map_data': map_data})
