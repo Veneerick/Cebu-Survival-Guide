@@ -12,6 +12,10 @@ class Route(models.Model):
     # Real map data. `geometry` is a list of line segments, each a list of [lat, lon] points.
     geometry = models.JSONField(default=list, blank=True)
     source = models.CharField(max_length=10, default='sample', choices=[('sample', 'Sample'), ('osm', 'OpenStreetMap')])
+    # How `geometry` was made: osm = drawn on roads by OpenStreetMap mappers, snapped = routed along
+    # roads between the stops, straight = straight lines between stops (approximate), none = no line.
+    geometry_kind = models.CharField(max_length=8, default='none', choices=[
+        ('osm', 'OpenStreetMap'), ('snapped', 'Snapped to roads'), ('straight', 'Straight lines'), ('none', 'None')])
     osm_id = models.BigIntegerField(null=True, blank=True, unique=True)
     network = models.CharField(max_length=100, blank=True)
 
@@ -25,7 +29,7 @@ class Route(models.Model):
         """Everything the Leaflet map needs for this route (uses prefetched stops)."""
         return {
             'code': self.code, 'start': self.start, 'end': self.end, 'via': self.via,
-            'color': self.color, 'source': self.source, 'segments': self.geometry or [],
+            'color': self.color, 'source': self.source, 'kind': self.geometry_kind, 'segments': self.geometry or [],
             'stops': [{'name': s.name, 'lat': s.lat, 'lon': s.lon, 'n': i + 1}
                       for i, s in enumerate(self.stops.all()) if s.lat is not None and s.lon is not None],
         }
