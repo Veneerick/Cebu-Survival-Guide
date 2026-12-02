@@ -2,10 +2,12 @@ from django.core.management.base import BaseCommand
 from django.contrib.auth.models import Group
 from django.db import transaction
 
+from apps.language import seed as language_seed
 from apps.safety import seed as safety_seed
+from apps.services import seed as services_seed
 from apps.shopping import seed as shopping_seed
 
-from apps.services.models import EmergencyContact, OtherService
+from apps.services.models import EmergencyContact
 from apps.tips.models import Tip, TipCategory
 from apps.transportation.models import Landmark, Route, Stop, TransportType
 
@@ -53,13 +55,6 @@ EMERGENCY = [
     ('medical', 'Ambulance / Medical Emergency', '911', 'medical', 'Serious injury or sudden illness needing urgent care.'),
     ('redcross', 'Philippine Red Cross', '143', 'cross', 'First aid, blood services, and disaster response.'),
 ]
-OTHER = [
-    ('Hospitals', 'Find nearby hospitals and clinics', 'hospital'),
-    ('Government Offices', 'City Hall and public services', 'building'),
-    ('Tourist Assistance', 'Help for visitors', 'compass'),
-    ('Disaster Information', 'Typhoon and earthquake updates', 'storm'),
-]
-
 
 class Command(BaseCommand):
     help = 'Load (or refresh) the Cebu Survival Guide sample data. Safe to run repeatedly.'
@@ -69,7 +64,7 @@ class Command(BaseCommand):
         if not Route.objects.filter(source='osm').exists():  # never bring sample routes back over real data
             for code, start, end, via, color, stops in ROUTES:
                 route, _ = Route.objects.update_or_create(
-                    code=code, defaults=dict(start=start, end=end, via=via, color=color, source='sample',
+                    code=code, defaults=dict(start=start, end=end, via=via, color=color, source='sample', geometry_kind='straight',
                                              geometry=[[[la, lo] for _, la, lo in stops]]))
                 route.stops.all().delete()
                 Stop.objects.bulk_create([Stop(route=route, name=n, order=i, lat=la, lon=lo)
@@ -86,9 +81,9 @@ class Command(BaseCommand):
                                          defaults=dict(body=body))
         for i, (s, n, num, ic, d) in enumerate(EMERGENCY):
             EmergencyContact.objects.update_or_create(slug=s, defaults=dict(name=n, number=num, icon=ic, description=d, order=i))
-        for i, (n, d, ic) in enumerate(OTHER):
-            OtherService.objects.update_or_create(name=n, defaults=dict(description=d, icon=ic, order=i))
+        services_seed.run()      # hotlines, hospitals and service tiles (with sources)
         shopping_seed.run()
         safety_seed.run()
+        language_seed.run()
         Group.objects.get_or_create(name='Moderators')  # add users here to let them moderate
         self.stdout.write(self.style.SUCCESS('Sample data loaded.'))
