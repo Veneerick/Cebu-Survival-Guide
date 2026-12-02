@@ -59,6 +59,16 @@
         <h3>Community</h3>
         <p>Posts from people in Cebu, with likes, comments and community notes.</p>
     </a>
+    <a class="card" href="{% url 'language:language' %}">
+        <div class="tile blu">{% include "includes/icon.html" with name="globe" %}</div>
+        <h3>Language</h3>
+        <p>Common Cebuano words with English and Korean, and what they mean.</p>
+    </a>
+    <a class="card" href="{% url 'services:places' %}?category=tickets">
+        <div class="tile amb">{% include "includes/icon.html" with name="ticket" %}</div>
+        <h3>Tickets &amp; Terminals</h3>
+        <p>Where to buy ferry, bus and flight tickets in Cebu.</p>
+    </a>
 </div>
 
 <h2 class="sec">Quick Access</h2>
@@ -67,17 +77,17 @@
         <div class="tile blu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg></div>
         <span><b>Jeepney Map</b><small>Routes &amp; stops</small></span>
     </a>
-    <a class="card quick-card hover-sos" href="{% url 'services:services' %}#police">
+    <a class="card quick-card hover-sos" href="{% url 'services:places' %}?category=police">
         <div class="tile sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
         <span><b>Police</b><small>Call 911</small></span>
     </a>
-    <a class="card quick-card hover-sos" href="{% url 'services:services' %}#fire">
+    <a class="card quick-card hover-sos" href="{% url 'services:places' %}?category=fire">
         <div class="tile sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg></div>
         <span><b>Fire Department</b><small>Call 911</small></span>
     </a>
-    <a class="card quick-card hover-sos" href="{% url 'services:services' %}#medical">
+    <a class="card quick-card hover-sos" href="{% url 'services:places' %}?category=hospital">
         <div class="tile sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="6" width="18" height="12"/><path d="M12 9v6M9 12h6"/></svg></div>
-        <span><b>Emergency</b><small>Ambulance &amp; medical</small></span>
+        <span><b>Hospitals</b><small>Emergency rooms &amp; routes</small></span>
     </a>
 </div>
 {% endblock %}

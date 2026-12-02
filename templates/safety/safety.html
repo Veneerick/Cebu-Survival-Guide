@@ -60,7 +60,7 @@
 </div>
 
 <div class="notice" style="background:var(--sos); color:#fff;">
-    <b>In an emergency call 911.</b> See <a href="{% url 'services:services' %}" style="color:#fff;">Essential Services</a> for all contacts.
+    <b>In an emergency call 911.</b> <a href="{% url 'services:places' %}?category=hospital" style="color:#fff;">Find a hospital</a> or see <a href="{% url 'services:services' %}" style="color:#fff;">Essential Services</a> for all contacts.
     Have a safety story or warning to share? Post it in the <a href="{% url 'community:feed' %}" style="color:#fff;">Community</a>.
 </div>
 {% endblock %}

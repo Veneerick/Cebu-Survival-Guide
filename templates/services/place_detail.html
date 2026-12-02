@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ f.name }} - Cebu Survival Guide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
+{% block content %}
+<a class="btn" href="{% url 'services:places' %}?category={{ f.category }}" style="margin-bottom:24px;">&larr; All {{ f.get_category_display|lower }}s</a>
+
+<div class="map-layout">
+    <div>
+        <article class="card">
+            <span class="badge badge-blu">{{ f.get_category_display }}</span>
+            {% if f.open_24h %}<span class="badge badge-grn">24 hours</span>{% endif %}
+            {% if f.has_er %}<span class="badge badge-red">Emergency room</span>{% endif %}
+            <h1 style="font-size:1.8rem; margin:10px 0;">{{ f.name }}</h1>
+            {% if f.description %}<p>{{ f.description }}</p>{% endif %}
+            <dl class="info-list">
+                {% if f.address %}<dt>Address</dt><dd>{{ f.address }}{% if f.city %}, {{ f.city }}{% endif %}</dd>{% endif %}
+                {% if f.phone %}<dt>Phone</dt><dd>{{ f.phone }}</dd>{% endif %}
+                {% if f.other_phones %}<dt>Other numbers</dt><dd>{{ f.other_phones }}</dd>{% endif %}
+                {% if f.hours %}<dt>Hours</dt><dd>{{ f.hours }}</dd>{% endif %}
+                {% if f.website %}<dt>Website</dt><dd><a href="{{ f.website }}" target="_blank" rel="noopener noreferrer">{{ f.website }}</a></dd>{% endif %}
+            </dl>
+            <div class="post-actions">
+                {% if tel %}<a class="btn btn-red" href="tel:{{ tel }}">{% include "includes/icon.html" with name="phone" %} Call</a>
+                <button type="button" class="btn copy-btn" data-number="{{ f.phone }}">Copy number</button>{% endif %}
+                <a class="btn btn-primary" href="{{ directions }}" target="_blank" rel="noopener noreferrer">Directions</a>
+            </div>
+            {% if not f.phone %}{% if f.category == 'tickets' %}<p class="map-status">No verified phone number yet. Check the operator's website or ask at the ticket counter.</p>{% else %}<p class="map-status">No verified phone number yet. In an emergency call 911.</p>{% endif %}{% endif %}
+            <p class="source-line">
+                {% if f.source == 'osm' %}Data from OpenStreetMap contributors.{% elif f.source_url %}<a href="{{ f.source_url }}" target="_blank" rel="noopener noreferrer">Source</a>{% endif %}
+                {% if f.verified_on %} · Checked {{ f.verified_on|date:"j F Y" }}{% endif %}
+                · Details can change, so confirm by phone.
+            </p>
+        </article>
+    </div>
+
+    <div class="map-box" style="min-height:320px;">
+        <div id="place-map" class="leaflet-map" data-detail="1" style="min-height:320px;" role="application" aria-label="Map of {{ f.name }}"></div>
+    </div>
+</div>
+{% if f.has_coords %}<p class="map-status">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+{% else %}<p class="map-status">This place has no map pin yet.</p>{% endif %}
+
+<h2 class="sec">How to get there by jeepney</h2>
+{% if manual %}
+    <div class="grid grid-3">
+        {% for m in manual %}
+            <a class="card route-hit" href="{% url 'transportation:route' m.route.code %}">
+                <i style="background:{{ m.route.color }}"></i><b>{{ m.route.code }}</b> {{ m.route.start }} – {{ m.route.end }}
+                {% if m.note %}<small>{{ m.note }}</small>{% endif %}
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+{% if nearby %}
+    <p class="page-lead" style="margin:12px 0;">Routes with a stop within about {{ radius }} m (a 5-minute walk), from the route map data:</p>
+    <div class="grid grid-3">
+        {% for n in nearby %}
+            <a class="card route-hit" href="{% url 'transportation:route' n.route.code %}">
+                <i style="background:{{ n.route.color }}"></i><b>{{ n.route.code }}</b> {{ n.route.start }} – {{ n.route.end }}
+                <small>Get off at <b>{{ n.stop }}</b> · about {{ n.distance }} m away{% if n.route.source == 'sample' %} · <em>sample route</em>{% endif %}</small>
+            </a>
+        {% endfor %}
+    </div>
+{% elif not manual %}
+    <div class="card">
+        {% if f.has_coords %}
+            <p>No route in our data has a stop within {{ radius }} m of this place yet. Ask the driver or your host for the best way, or use <b>Directions</b> above.</p>
+        {% else %}
+            <p>Routes can't be matched because this place has no map pin yet.</p>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ map_data|json_script:"places-data" }}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/placesmap.js' %}"></script>
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var done = function () { var t = b.textContent; b.textContent = 'Copied!'; setTimeout(function () { b.textContent = t; }, 1500); };
+    if (navigator.clipboard) { navigator.clipboard.writeText(b.dataset.number).then(done); }
+  });
+});
+</script>
+{% endblock %}

@@ -16,7 +16,7 @@
 </form>
 
 <div class="chips">
-    {% for r in routes %}
+    {% for r in chips %}
         <a href="?route={{ r.code }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="chip {% if selected and r.code == selected.code %}active{% endif %}">
             <i style="background:{{ r.color }}"></i>{{ r.code }} · {{ r.start }}–{{ r.end }}
         </a>
@@ -24,6 +24,26 @@
         <p class="page-lead" style="margin:0;">No routes match "{{ query }}".</p>
     {% endfor %}
 </div>
+
+{% if place_hits %}
+<div class="card place-hits">
+    <b>Places matching "{{ query }}"</b> <small>(routes that stop within a 5-minute walk are included below)</small>
+    <div class="chips" style="margin:8px 0 0;">
+        {% for f in place_hits %}<a class="chip" href="{{ f.get_absolute_url }}">{{ f.name }}</a>{% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if routes|length > chips|length %}
+<details class="route-list card">
+    <summary><b>All {{ routes|length }} route{{ routes|length|pluralize }}{% if query %} matching "{{ query }}"{% endif %}</b></summary>
+    <ul class="route-grid">
+        {% for r in routes %}
+            <li><a href="?route={{ r.code }}{% if query %}&q={{ query|urlencode }}{% endif %}"><i style="background:{{ r.color }}"></i><b>{{ r.code }}</b> {{ r.start }} – {{ r.end }}</a></li>
+        {% endfor %}
+    </ul>
+</details>
+{% endif %}
 
 <div class="map-layout">
     <div class="map-box">
@@ -44,6 +64,9 @@
                 <dt>Via</dt><dd>{{ selected.via }}</dd>
             </dl>
             {% if selected.source == 'sample' %}<p class="map-status">Sample route for demonstration. Not an official route.</p>{% endif %}
+            {% if selected.geometry_kind == 'straight' %}<p class="map-status">Dashed line: approximate path between stops, not the exact road.</p>
+            {% elif selected.geometry_kind == 'snapped' %}<p class="map-status">Line follows roads between the stops; the real route may differ slightly.</p>
+            {% elif selected.geometry_kind == 'none' %}<p class="map-status">No map line is available for this route yet.</p>{% endif %}
             <a href="{% url 'transportation:route' selected.code %}" class="btn btn-primary btn-full">View Route</a>
         {% else %}
             <p>Select a route on the map to see details.</p>

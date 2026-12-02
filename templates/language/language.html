@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Language - Cebu Survival Guide{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Language</h1>
+<p class="page-lead">A small phrasebook of common Cebuano (Bisaya) words, with English and Korean and what each one means. Search in any of the three languages.</p>
+
+<form method="get" class="searchbar" role="search">
+    {% include "includes/icon.html" with name="search" %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Search a word: salamat, thank you, 감사합니다" aria-label="Search words">
+    {% if category != 'all' %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<div class="chips" role="group" aria-label="Word category">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="chip {% if category == 'all' %}active{% endif %}">All</a>
+    {% for value, label in categories %}
+        <a href="?category={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if category == value %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+<p class="map-status">{{ count }} word{{ count|pluralize }}{% if q %} matching &ldquo;{{ q }}&rdquo;{% endif %}. Korean is in the polite style, with its pronunciation in Latin letters.</p>
+
+{% for g in groups %}
+    <h2 class="sec" id="{{ g.key }}">{{ g.label }}</h2>
+    <ul class="word-list">
+        {% for w in g.words %}
+            <li class="card word-card">
+                <div class="word-head">
+                    <b class="word-ceb">{{ w.cebuano }}</b>
+                    {% if w.part_of_speech %}<span class="badge badge-blu">{{ w.part_of_speech }}</span>{% endif %}
+                </div>
+                <dl class="word-trans">
+                    <dt>English</dt><dd>{{ w.english }}</dd>
+                    <dt>Korean</dt>
+                    <dd lang="ko"><span class="ko-text">{{ w.korean }}</span>
+                        {% if w.romanization %}<small>{{ w.romanization }}</small>{% endif %}
+                        <button type="button" class="speak-btn" data-text="{{ w.korean }}" aria-label="Hear {{ w.korean }}" hidden>Listen</button>
+                    </dd>
+                </dl>
+                <p class="word-meaning">{{ w.meaning }}</p>
+                {% if w.example %}<p class="word-example"><i>{{ w.example }}</i>{% if w.example_en %} &ndash; {{ w.example_en }}{% endif %}</p>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% empty %}
+    <div class="card"><b>No words found.</b> Try another spelling or pick a different category.</div>
+{% endfor %}
+
+<p class="map-status">This is a learner&rsquo;s list, not a full dictionary. Spelling and usage vary between speakers, so ask a local when it matters. Need help right now? See <a href="{% url 'services:services' %}">Essential Services</a>.</p>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/language.js' %}" defer></script>{% endblock %}

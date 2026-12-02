@@ -4,7 +4,12 @@
 
 {% block content %}
 <h1 class="page-title">Essential Services</h1>
-<p class="page-lead">Important emergency contacts and services in Cebu.</p>
+<p class="page-lead">Emergency contacts, hospitals and other help in Cebu.</p>
+
+<div class="notice notice-sos">
+    <b>In an emergency, call 911.</b> It is the national line for police, fire and medical help. Cebu City ended its own local 911 in 2026, so
+    calls are handled through the national system. Be ready to give your city, barangay and a nearby landmark.
+</div>
 
 <div class="grid grid-2" style="margin-top:24px;">
     {% for s in emergency %}
@@ -19,17 +24,48 @@
     {% endfor %}
 </div>
 
-<div class="notice"><b>Tip:</b> 911 is the national emergency hotline. Please confirm local numbers with official sources before relying on them.</div>
-
-<h2 class="sec">Non-emergency services</h2>
+<h2 class="sec">Find help near you</h2>
 <div class="grid grid-2">
     {% for o in other %}
-        <div class="card quick-card">
+        <a class="card quick-card" href="{% if o.facility_category %}{% url 'services:places' %}?category={{ o.facility_category }}{% else %}#{{ o.anchor }}{% endif %}">
             <div class="tile">{% include "includes/icon.html" with name=o.icon %}</div>
             <span><b>{{ o.name }}</b><small>{{ o.description }}</small></span>
-        </div>
+        </a>
     {% endfor %}
 </div>
+<p style="margin-top:12px;"><a href="{% url 'services:places' %}"><b>Browse all places on the map &rarr;</b></a></p>
+
+<h2 class="sec" id="hotlines">Hotline directory</h2>
+<p class="page-lead" style="margin-bottom:16px;">Each number shows where it came from{% if checked %} and was last checked on {{ checked|date:"j F Y" }}{% endif %}. Phone numbers change, so confirm before you rely on them.</p>
+
+{% for group, items in hotline_groups.items %}
+    <h3 style="margin:24px 0 12px;">{{ group }}</h3>
+    <div class="grid grid-2">
+        {% for h in items %}
+            <article class="card hotline">
+                <span class="badge {% if h.scope == 'cebu' %}badge-blu{% else %}badge-grn{% endif %}">{{ h.get_scope_display }}</span>
+                {% if h.available %}<span class="badge badge-amb">{{ h.available }}</span>{% endif %}
+                <h3>{{ h.name }}</h3>
+                <div class="big-number" style="font-size:1.6rem;">{{ h.number }}</div>
+                {% if h.other_numbers %}<p class="map-status">Also: {{ h.other_numbers }}</p>{% endif %}
+                <p>{{ h.description }}</p>
+                <div class="post-actions">
+                    <a class="btn btn-small btn-red" href="tel:{{ h.tel }}">Call</a>
+                    <button type="button" class="btn btn-small copy-btn" data-number="{{ h.number }}">Copy</button>
+                </div>
+                <p class="source-line">
+                    {% if h.reliability == 'secondary' %}<span class="badge badge-amb">Confirm before relying</span>{% else %}<span class="badge badge-grn">Official source</span>{% endif %}
+                    {% if h.source_url %}<a href="{{ h.source_url }}" target="_blank" rel="noopener noreferrer">Source</a>{% endif %}
+                    {% if h.source_note %} · {{ h.source_note }}{% endif %}
+                </p>
+            </article>
+        {% endfor %}
+    </div>
+{% empty %}
+    <div class="card"><p>No hotlines loaded yet. Run <code>python manage.py seed_data</code>.</p></div>
+{% endfor %}
+
+<div class="notice">Not listed here? Ask your hotel or host, or call 911. If a number no longer works, please tell us in the <a href="{% url 'community:feed' %}">Community</a> so it can be corrected.</div>
 {% endblock %}
 
 {% block scripts %}

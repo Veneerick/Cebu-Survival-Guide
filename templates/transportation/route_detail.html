@@ -38,6 +38,22 @@
         <p style="font-size:0.875rem;">{% if route.source == 'sample' %}This is a sample route for demonstration. {% endif %}Routes change. Confirm with the driver before boarding.</p>
     </aside>
 </div>
+
+<h2 class="sec">Places near this route</h2>
+{% if nearby_places %}
+    <p class="page-lead" style="margin-bottom:12px;">Hospitals, police and other places within a 5-minute walk of a stop on this route.</p>
+    <div class="grid grid-3">
+        {% for n in nearby_places %}
+            <a class="card route-hit" href="{{ n.facility.get_absolute_url }}">
+                <span class="badge badge-blu">{{ n.facility.get_category_display }}</span>
+                <b>{{ n.facility.name }}</b>
+                <small>Get off at <b>{{ n.stop }}</b> · about {{ n.distance }} m away</small>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card"><p>No listed places are within walking distance of this route's stops yet. <a href="{% url 'services:places' %}">Browse all places</a>.</p></div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}

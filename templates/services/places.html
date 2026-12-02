@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Places - Cebu Survival Guide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
+{% block content %}
+<h1 class="page-title">{% if category_label %}{{ category_label }}s{% else %}Places{% endif %}</h1>
+<p class="page-lead">Tap a place for contact numbers, directions and the jeepney routes that stop nearby.{% if category == 'tickets' %} Need the words? See the <a href="{% url 'language:language' %}?category=transport">travel words</a> for buying a ticket.{% endif %}</p>
+
+<form method="get" class="searchbar" role="search">
+    {% include "includes/icon.html" with name="search" %}
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by name, street or city" aria-label="Search places">
+    {% if category != 'all' %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>
+
+<div class="chips" role="group" aria-label="Type of place">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" class="chip {% if category == 'all' %}active{% endif %}">All</a>
+    {% for value, label in categories %}
+        <a href="?category={{ value }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="chip {% if category == value %}active{% endif %}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+<div class="map-layout">
+    <div class="map-box">
+        <div class="map-controls"><button type="button" class="map-btn" id="nearest-btn" aria-label="Sort places by distance from me">Nearest</button></div>
+        <div id="places-map" class="leaflet-map" role="application" aria-label="Map of places"></div>
+    </div>
+    <aside class="card">
+        <h3 style="margin-top:0;">{{ places|length }} place{{ places|length|pluralize }}</h3>
+        <p class="map-status" id="nearest-status">Press <b>Nearest</b> to sort by distance from you.</p>
+        {% if unmapped %}<p class="map-status">{{ unmapped }} place{{ unmapped|pluralize }} without a map pin yet.</p>{% endif %}
+    </aside>
+</div>
+<p class="map-status">Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.</p>
+
+<ul class="place-list" id="place-list">
+    {% for f in places %}
+        <li {% if f.has_coords %}data-lat="{{ f.lat }}" data-lon="{{ f.lon }}"{% endif %}>
+            <a class="card place-card" href="{{ f.get_absolute_url }}">
+                <span class="badge badge-blu">{{ f.get_category_display }}</span>
+                {% if f.open_24h %}<span class="badge badge-grn">24 hours</span>{% endif %}
+                {% if f.has_er %}<span class="badge badge-red">ER</span>{% endif %}
+                <b class="place-name">{{ f.name }}</b>
+                <small>{{ f.address }}{% if f.city %}, {{ f.city }}{% endif %}</small>
+                {% if f.phone %}<small>Tel {{ f.phone }}</small>{% endif %}
+                <small class="dist"></small>
+            </a>
+        </li>
+    {% empty %}
+        <li><div class="card"><p>No places found.{% if not q %} Run <code>python manage.py seed_data</code> or <code>import_osm_facilities</code> to load places.{% endif %}</p></div></li>
+    {% endfor %}
+</ul>
+{% endblock %}
+
+{% block scripts %}
+{{ map_data|json_script:"places-data" }}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/placesmap.js' %}"></script>
+{% endblock %}
