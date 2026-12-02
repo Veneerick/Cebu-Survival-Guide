@@ -47,11 +47,13 @@ INSTALLED_APPS = [
     'apps.services',
     'apps.tips',
     'apps.shopping',
+    'apps.language',
     'apps.safety',
     'apps.community',
 ]
 
 MIDDLEWARE = [
+    'django.middleware.gzip.GZipMiddleware',   # route maps can be large; compress responses
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -60,6 +62,11 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# OpenStreetMap's tile servers refuse requests that arrive without a Referer header ("Access blocked: app is not
+# following the tile usage policy"). Django's default policy (same-origin) strips it from cross-site requests, so
+# send the site's origin to other sites instead. Keeps full paths private.
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 ROOT_URLCONF = 'config.urls'
 

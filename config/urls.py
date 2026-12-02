@@ -16,6 +16,7 @@ urlpatterns = [
     path('settings/', include('apps.account_settings.urls')),       # Settings slice
     path('transportation/', include('apps.transportation.urls')),  # Transportation slice
     path('services/', include('apps.services.urls')),              # Essential Services slice
+    path('language/', include('apps.language.urls')),              # Language phrasebook slice
     path('shopping/', include('apps.shopping.urls')),              # Shopping Guide slice
     path('safety/', include('apps.safety.urls')),                  # Travel Safety slice
     path('community/', include('apps.community.urls')),            # Community slice
