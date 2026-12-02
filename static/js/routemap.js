@@ -10,6 +10,7 @@
   var map = L.map(el, { scrollWheelZoom: false }).setView([10.3157, 123.8854], 12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',   // OSM tile servers require a Referer
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
   map.on('focus', function () { map.scrollWheelZoom.enable(); });
@@ -24,8 +25,9 @@
       if (!isSel && detail) return;
       // dark casing under the colour line, like the original design
       L.polyline(seg, { color: '#111', weight: isSel ? 9 : 6, opacity: isSel ? 1 : 0.5 }).addTo(map);
-      var line = L.polyline(seg, { color: r.color, weight: isSel ? 6 : 4, opacity: isSel ? 1 : 0.7 }).addTo(map);
-      line.bindTooltip(r.code + ': ' + r.start + ' to ' + r.end, { sticky: true });
+      var approx = r.kind === 'straight';   // straight lines between stops are only approximate: draw them dashed
+      var line = L.polyline(seg, { color: r.color, weight: isSel ? 6 : 4, opacity: isSel ? 1 : 0.7, dashArray: approx ? '8 10' : null }).addTo(map);
+      line.bindTooltip(r.code + ': ' + r.start + ' to ' + r.end + (approx ? ' (approximate path)' : ''), { sticky: true });
       if (!detail) line.on('click', function () { window.location.search = '?route=' + encodeURIComponent(r.code); });
       bounds.extend(line.getBounds());
       if (isSel) selectedBounds.extend(line.getBounds());
@@ -43,8 +45,9 @@
   });
 
   (data.landmarks || []).forEach(function (l) {
-    L.circleMarker([l.lat, l.lon], { radius: 6, color: '#111', weight: 3, fillColor: '#f9e901', fillOpacity: 1 })
+    var mk = L.circleMarker([l.lat, l.lon], { radius: 7, color: '#111', weight: 3, fillColor: l.url ? '#ff0009' : '#f9e901', fillOpacity: 1 })
       .addTo(map).bindTooltip(l.name);
+    if (l.url) mk.on('click', function () { window.location.href = l.url; });   // places link to their detail page
   });
 
   var fit = selectedBounds.isValid() ? selectedBounds : bounds;

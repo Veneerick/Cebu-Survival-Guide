@@ -497,3 +497,40 @@ a.card.hover-sos:hover { background: #fee2e2; }
 .note-card.note-not_helpful { background: #f1f1f1; opacity: 0.85; }
 .comment-card { margin-bottom: 12px; }
 .report-list { margin: 8px 0; padding-left: 20px; }
+
+/* Long route lists */
+.route-list { margin: 16px 0 20px; }
+.route-list summary { cursor: pointer; }
+.route-grid { list-style: none; margin: 12px 0 0; padding: 0; max-height: 260px; overflow-y: auto; display: grid; gap: 6px 20px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.route-grid a { text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.route-grid a:hover { text-decoration: underline; }
+.route-grid i { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--ink); flex: none; }
+
+/* Services: places and hotlines */
+.notice-sos { background: var(--sos); color: #fff; }
+.place-pin { background: var(--sos); border: 3px solid var(--ink); }
+.place-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.place-card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; height: 100%; }
+.place-card:hover { transform: translate(-2px, -2px); }
+.place-name { font-size: 1.05rem; margin-top: 4px; }
+.place-card small, .place-card .dist { color: var(--muted); }
+.route-hit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
+.route-hit i { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--ink); flex: none; }
+.route-hit small { flex-basis: 100%; color: var(--muted); }
+.source-line { margin-top: 12px; font-size: 0.8rem; color: var(--muted); }
+.source-line a { color: inherit; }
+
+/* Language phrasebook */
+.word-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.word-card { display: flex; flex-direction: column; gap: 8px; }
+.word-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.word-ceb { font-size: 1.25rem; font-weight: 800; }
+.word-trans { display: grid; grid-template-columns: 70px 1fr; gap: 4px 10px; margin: 0; }
+.word-trans dt { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; align-self: center; }
+.word-trans dd { margin: 0; }
+.ko-text { font-size: 1.15rem; font-weight: 700; }
+.word-trans small { display: block; color: var(--muted); }
+.speak-btn { margin-top: 4px; border: 2px solid var(--ink); background: var(--yel); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 2px 10px; cursor: pointer; }
+.speak-btn[hidden] { display: none; }
+.word-meaning { margin: 0; }
+.word-example { margin: 0; color: var(--muted); }
